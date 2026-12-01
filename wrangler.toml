@@ -1,0 +1,27 @@
+# AURUM API — Cloudflare Worker (paper trading engine, v1)
+# Deploy with: python3 ~/workspace/aurum-bot/deploy_aurum.py
+# Secrets are set via `wrangler secret put <NAME>` — never commit them here.
+# v1 needs NO secrets: paper only, public APIs only.
+# Going live later: BINANCE_API_KEY, BINANCE_API_SECRET (spot-only, no
+# withdrawals), SOLANA_WALLET_KEY (Worker secret, never in chat).
+
+name = "aurum-api"
+main = "worker/src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+MODE = "paper"
+
+# D1 (SQLite) — the Worker's live store (binding AURUM_DB).
+# Created by deploy_aurum.py; paste the real id here after first deploy.
+[[d1_databases]]
+binding = "AURUM_DB"
+database_name = "aurum-db"
+database_id = "551bcb49-fbb6-4564-a8ca-b8cd37349370"
+
+# Cron: every 1 minute — runs the SL/TP engine (scheduled() in index.ts).
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
