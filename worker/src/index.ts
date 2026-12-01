@@ -95,19 +95,15 @@ async function fetchJson(url: string, timeoutMs = 9000): Promise<any> {
 // ---------------------------------------------------------------------------
 async function ensureSchema(env: Env) {
   if (!env.AURUM_DB) return;
-  await env.AURUM_DB.exec(
-    `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
-     CREATE TABLE IF NOT EXISTS account (id INTEGER PRIMARY KEY, balance REAL NOT NULL);
-     CREATE TABLE IF NOT EXISTS positions (
-       id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, name TEXT, mint TEXT,
-       chain TEXT, source TEXT, entry_price REAL, qty REAL, amount_usd REAL,
-       sl_price REAL, tp1_price REAL, tp2_price REAL, tp1_done INTEGER DEFAULT 0,
-       status TEXT DEFAULT 'open', created_at TEXT,
-       alpha_symbol TEXT, pair_address TEXT);
-     CREATE TABLE IF NOT EXISTS trades (
-       id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, side TEXT, price REAL,
-       qty REAL, amount_usd REAL, pnl REAL, note TEXT, created_at TEXT);`
-  );
+  // One statement per exec() call: D1 exec() is not guaranteed to run a
+  // multi-statement string, so each table is created on its own.
+  const stmts = [
+    'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)',
+    'CREATE TABLE IF NOT EXISTS account (id INTEGER PRIMARY KEY, balance REAL NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS positions (id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, name TEXT, mint TEXT, chain TEXT, source TEXT, entry_price REAL, qty REAL, amount_usd REAL, sl_price REAL, tp1_price REAL, tp2_price REAL, tp1_done INTEGER DEFAULT 0, status TEXT DEFAULT \'open\', created_at TEXT, alpha_symbol TEXT, pair_address TEXT)',
+    'CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, side TEXT, price REAL, qty REAL, amount_usd REAL, pnl REAL, note TEXT, created_at TEXT)',
+  ];
+  for (const sql of stmts) await env.AURUM_DB.exec(sql);
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
     await env.AURUM_DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(k, v).run();
   }
